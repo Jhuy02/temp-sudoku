@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sudoku Killer - Kho Lưu Trữ</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <h1>🔢 Sudoku Killer</h1>
+
+        <!-- Search -->
+        <section class="panel">
+          <h2>Tìm kiếm</h2>
+          <p class="hint">Điền vài số vào lưới bên dưới rồi nhấn Tìm</p>
+          <div class="search-grid-wrap">
+            <div id="searchGrid" class="sudoku-grid small"></div>
+          </div>
+          <button id="btnSearch" class="btn primary">🔍 Tìm kiếm</button>
+          <button id="btnClearSearch" class="btn">✕ Xoá</button>
+          <div id="searchResults" class="results-list"></div>
+        </section>
+
+        <!-- Add new -->
+        <section class="panel">
+          <h2>Thêm mẫu mới</h2>
+          <label
+            >Tên mẫu
+            <input id="inName" type="text" placeholder="VD: Mẫu 5 - Khó" />
+          </label>
+          <label
+            >Ngày hoàn thành
+            <input id="inDate" type="date" />
+          </label>
+          <label
+            >Độ khó
+            <select id="inDiff">
+              <option value="easy">Dễ</option>
+              <option value="medium">Trung bình</option>
+              <option value="hard">Khó</option>
+              <option value="expert">Chuyên gia</option>
+            </select>
+          </label>
+          <label
+            >Ghi chú
+            <textarea
+              id="inNotes"
+              rows="2"
+              placeholder="Tuỳ chọn..."
+            ></textarea>
+          </label>
+          <p class="hint">Điền lưới 9×9 bên dưới:</p>
+          <div id="inputGrid" class="sudoku-grid small editable"></div>
+          <p class="hint">
+            Cage (tổng + ô, mỗi dòng 1 cage):<br />
+            <code>15: 0,0 0,1 0,2</code> = tổng 15, các ô hàng,cột
+          </p>
+          <textarea
+            id="inCages"
+            rows="4"
+            placeholder="15: 0,0 0,1 0,2&#10;8: 1,0 1,1"
+          ></textarea>
+          <button id="btnAdd" class="btn primary">➕ Lưu mẫu</button>
+          <div id="addMsg" class="msg"></div>
+        </section>
+
+        <!-- Import/Export JSON -->
+        <section class="panel">
+          <h2>Import / Export JSON</h2>
+          <button id="btnExport" class="btn">⬇ Export JSON</button>
+          <label class="btn file-label"
+            >⬆ Import JSON
+            <input id="fileImport" type="file" accept=".json" />
+          </label>
+        </section>
+      </aside>
+
+      <!-- Main view -->
+      <main class="main">
+        <div class="toolbar">
+          <span id="totalCount" class="count-badge">0 mẫu</span>
+          <select id="filterDiff">
+            <option value="">Tất cả độ khó</option>
+            <option value="easy">Dễ</option>
+            <option value="medium">Trung bình</option>
+            <option value="hard">Khó</option>
+            <option value="expert">Chuyên gia</option>
+          </select>
+          <input id="filterName" type="text" placeholder="Lọc theo tên..." />
+        </div>
+
+        <div id="puzzleList" class="puzzle-list"></div>
+      </main>
+    </div>
+
+    <!-- Modal xem chi tiết -->
+    <div id="modal" class="modal hidden">
+      <div class="modal-box">
+        <button id="modalClose" class="modal-close">✕</button>
+
+        <!-- View mode -->
+        <div id="modalView">
+          <h2 id="modalTitle"></h2>
+          <div class="modal-meta" id="modalMeta"></div>
+          <div id="modalGrid" class="sudoku-grid large"></div>
+          <div id="modalCages" class="cage-list"></div>
+          <p id="modalNotes" class="modal-notes"></p>
+          <div class="modal-actions">
+            <button id="btnEdit" class="btn">✏️ Chỉnh sửa</button>
+            <button id="btnSolve" class="btn solve">🧩 Giải</button>
+            <button id="btnDelete" class="btn danger">🗑 Xoá</button>
+          </div>
+        </div>
+
+        <!-- Edit mode -->
+        <div id="modalEdit" class="hidden">
+          <h2>Chỉnh sửa mẫu</h2>
+          <label
+            >Tên mẫu
+            <input id="editName" type="text" />
+          </label>
+          <label
+            >Ngày hoàn thành
+            <input id="editDate" type="date" />
+          </label>
+          <label
+            >Độ khó
+            <select id="editDiff">
+              <option value="easy">Dễ</option>
+              <option value="medium">Trung bình</option>
+              <option value="hard">Khó</option>
+              <option value="expert">Chuyên gia</option>
+            </select>
+          </label>
+          <label
+            >Ghi chú
+            <textarea id="editNotes" rows="2"></textarea>
+          </label>
+          <p class="hint">Lưới 9×9:</p>
+          <div id="editGrid" class="sudoku-grid small editable"></div>
+          <p class="hint">Cages (<code>15: 0,0 0,1</code>):</p>
+          <textarea id="editCages" rows="4"></textarea>
+          <div class="modal-actions">
+            <button id="btnSaveEdit" class="btn primary">
+              💾 Lưu thay đổi
+            </button>
+            <button id="btnCancelEdit" class="btn">Huỷ</button>
+          </div>
+          <div id="editMsg" class="msg"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Solver -->
+    <div id="solverModal" class="modal hidden">
+      <div class="modal-box">
+        <button id="solverClose" class="modal-close">✕</button>
+        <h2>🧩 Giải Sudoku Killer</h2>
+        <p class="hint">
+          Xoá các số bạn muốn solver tìm, giữ lại các số gợi ý (given).
+        </p>
+        <div id="solverGrid" class="sudoku-grid large editable"></div>
+        <div id="solverStatus" class="solver-status"></div>
+        <div class="modal-actions">
+          <button id="btnRunSolver" class="btn primary">▶️ Giải</button>
+          <button id="btnResetSolver" class="btn">🔄 Reset</button>
+          <button id="btnSaveSolution" class="btn hidden">
+            💾 Lưu lời giải
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
